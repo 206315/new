@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>维吉尼亚密码机</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0f172a;
+    --surface: #1e293b;
+    --surface2: #334155;
+    --border: #475569;
+    --primary: #3b82f6;
+    --primary-hover: #2563eb;
+    --danger: #ef4444;
+    --danger-hover: #dc2626;
+    --text: #f1f5f9;
+    --text-dim: #94a3b8;
+    --accent: #22d3ee;
+    --radius: 10px;
+  }
+
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 24px 16px;
+  }
+
+  h1 {
+    font-size: 1.75rem;
+    font-weight: 700;
+    margin-bottom: 4px;
+    background: linear-gradient(135deg, var(--primary), var(--accent));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .subtitle {
+    color: var(--text-dim);
+    font-size: 0.875rem;
+    margin-bottom: 28px;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+    width: 100%;
+    max-width: 640px;
+    margin-bottom: 20px;
+  }
+
+  .key-section {
+    display: flex;
+    gap: 12px;
+    align-items: flex-end;
+  }
+
+  .field { flex: 1; }
+
+  label {
+    display: block;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text-dim);
+    margin-bottom: 6px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  input, textarea {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-size: 0.95rem;
+    padding: 10px 14px;
+    outline: none;
+    transition: border-color 0.2s;
+    font-family: 'Consolas', 'Courier New', monospace;
+  }
+
+  input:focus, textarea:focus {
+    border-color: var(--primary);
+  }
+
+  textarea {
+    resize: vertical;
+    min-height: 100px;
+    line-height: 1.6;
+  }
+
+  .btn-row {
+    display: flex;
+    gap: 12px;
+    margin-top: 16px;
+  }
+
+  button {
+    flex: 1;
+    padding: 11px 20px;
+    border: none;
+    border-radius: 8px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.1s;
+  }
+
+  button:active { transform: scale(0.97); }
+
+  .btn-encrypt {
+    background: var(--primary);
+    color: #fff;
+  }
+  .btn-encrypt:hover { background: var(--primary-hover); }
+
+  .btn-decrypt {
+    background: var(--danger);
+    color: #fff;
+  }
+  .btn-decrypt:hover { background: var(--danger-hover); }
+
+  .btn-copy {
+    flex: none;
+    background: var(--surface2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    padding: 8px 16px;
+    font-size: 0.8rem;
+  }
+  .btn-copy:hover { background: var(--border); }
+
+  .output-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+  }
+
+  .output-box {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 14px;
+    min-height: 80px;
+    font-family: 'Consolas', 'Courier New', monospace;
+    font-size: 0.95rem;
+    line-height: 1.6;
+    word-break: break-all;
+    white-space: pre-wrap;
+    color: var(--accent);
+  }
+
+  .table-wrapper {
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.4s ease;
+  }
+  .table-wrapper.open { max-height: 800px; overflow: auto; }
+
+  .toggle-table {
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    font-size: 0.8rem;
+    padding: 6px 14px;
+    border-radius: 6px;
+    flex: none;
+    cursor: pointer;
+    margin-top: 16px;
+  }
+  .toggle-table:hover { color: var(--text); border-color: var(--text-dim); }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 12px;
+    font-size: 0.72rem;
+    font-family: 'Consolas', monospace;
+  }
+
+  th, td {
+    border: 1px solid var(--border);
+    padding: 3px 0;
+    text-align: center;
+    width: 3.7%;
+  }
+
+  th { background: var(--primary); color: #fff; font-weight: 600; }
+  td { background: var(--surface2); }
+
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: #10b981;
+    color: #fff;
+    padding: 10px 24px;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    opacity: 0;
+    transition: all 0.3s ease;
+    pointer-events: none;
+    z-index: 10;
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  .error-msg {
+    color: var(--danger);
+    font-size: 0.82rem;
+    margin-top: 8px;
+    min-height: 1.2em;
+  }
+
+  footer {
+    margin-top: auto;
+    padding-top: 20px;
+    color: var(--text-dim);
+    font-size: 0.75rem;
+  }
+</style>
+</head>
+<body>
+
+<h1>维吉尼亚密码机</h1>
+<p class="subtitle">Vigenère Cipher — 加密 &amp; 解密</p>
+
+<!-- 密钥 -->
+<div class="card">
+  <div class="key-section">
+    <div class="field">
+      <label for="key">密钥 Key</label>
+      <input type="text" id="key" placeholder="仅限英文字母，例如 SECRET" autocomplete="off" spellcheck="false">
+    </div>
+  </div>
+  <div id="keyError" class="error-msg"></div>
+</div>
+
+<!-- 输入 -->
+<div class="card">
+  <label for="inputText">输入文本 Input</label>
+  <textarea id="inputText" placeholder="在此输入明文或密文（仅英文字母会被加密，其余字符保留原样）" spellcheck="false"></textarea>
+
+  <div class="btn-row">
+    <button class="btn-encrypt" onclick="doEncrypt()">加密 Encrypt</button>
+    <button class="btn-decrypt" onclick="doDecrypt()">解密 Decrypt</button>
+  </div>
+  <div id="inputError" class="error-msg"></div>
+</div>
+
+<!-- 输出 -->
+<div class="card">
+  <div class="output-header">
+    <label>输出结果 Output</label>
+    <button class="btn-copy" onclick="copyOutput()">复制</button>
+  </div>
+  <div class="output-box" id="outputBox"></div>
+
+  <button class="toggle-table" onclick="toggleTable()">查看维吉尼亚方阵</button>
+  <div class="table-wrapper" id="tableWrapper">
+    <table id="vigTable"></table>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<footer>单文件可移植 · 无需网络 · 在任意浏览器中打开即用</footer>
+
+<script>
+/* ===== 维吉尼亚核心算法 ===== */
+function vigenere(text, key, decrypt) {
+  const k = key.toUpperCase();
+  let ki = 0;
+  let result = '';
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (/[A-Za-z]/.test(c)) {
+      const base = c === c.toUpperCase() ? 65 : 97;
+      const shift = k.charCodeAt(ki % k.length) - 65;
+      const code = c.charCodeAt(0) - base;
+      const transformed = decrypt
+        ? (code - shift + 26) % 26
+        : (code + shift) % 26;
+      result += String.fromCharCode(transformed + base);
+      ki++;
+    } else {
+      result += c; // 非字母保留
+    }
+  }
+  return result;
+}
+
+/* ===== 验证 ===== */
+function validate() {
+  const key = document.getElementById('key').value.trim();
+  const text = document.getElementById('inputText').value;
+  let ok = true;
+
+  if (!key || !/^[A-Za-z]+$/.test(key)) {
+    document.getElementById('keyError').textContent = '密钥不能为空且只能包含英文字母';
+    ok = false;
+  } else {
+    document.getElementById('keyError').textContent = '';
+  }
+
+  if (!text) {
+    document.getElementById('inputError').textContent = '请输入文本';
+    ok = false;
+  } else {
+    document.getElementById('inputError').textContent = '';
+  }
+  return ok;
+}
+
+/* ===== 加密 / 解密 ===== */
+function doEncrypt() {
+  if (!validate()) return;
+  const key = document.getElementById('key').value.trim();
+  const text = document.getElementById('inputText').value;
+  document.getElementById('outputBox').textContent = vigenere(text, key, false);
+  showToast('加密完成');
+}
+
+function doDecrypt() {
+  if (!validate()) return;
+  const key = document.getElementById('key').value.trim();
+  const text = document.getElementById('inputText').value;
+  document.getElementById('outputBox').textContent = vigenere(text, key, true);
+  showToast('解密完成');
+}
+
+/* ===== 复制 ===== */
+function copyOutput() {
+  const text = document.getElementById('outputBox').textContent;
+  if (!text) return;
+  navigator.clipboard.writeText(text).then(() => showToast('已复制到剪贴板'));
+}
+
+/* ===== Toast ===== */
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.classList.remove('show'), 1800);
+}
+
+/* ===== 维吉尼亚方阵 ===== */
+function toggleTable() {
+  document.getElementById('tableWrapper').classList.toggle('open');
+}
+
+(function buildTable() {
+  const table = document.getElementById('vigTable');
+  const A = 65;
+  // header
+  let hRow = '<tr><th></th>';
+  for (let i = 0; i < 26; i++) hRow += '<th>' + String.fromCharCode(A + i) + '</th>';
+  hRow += '</tr>';
+  table.innerHTML = hRow;
+  // rows
+  for (let r = 0; r < 26; r++) {
+    let row = '<tr><th>' + String.fromCharCode(A + r) + '</th>';
+    for (let c = 0; c < 26; c++) {
+      row += '<td>' + String.fromCharCode(A + (r + c) % 26) + '</td>';
+    }
+    row += '</tr>';
+    table.innerHTML += row;
+  }
+})();
+</script>
+</body>
+</html>
